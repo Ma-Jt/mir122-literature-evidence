@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/mir122-literature-evidence' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 -H 'Accept: application/vnd.github.raw+json' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/docs/index.html?ref=$GITHUB_SHA" > 'miR122-Evidence.html'
+          echo 'd896df5adc9deb64a8ff266d1f2234809cd67602721de9845c140005cf036867  miR122-Evidence.html' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[miR122-Evidence.html](https://github.com/Ma-Jt/mir122-literature-evidence/releases/download/v1.0.0/miR122-Evidence.html)**（246 KiB）
+          
+          用浏览器打开即可离线检索。跳转到 PubMed 和 DOI 时需要联网。
+          
+          可在综合表的 171 条记录和恶病质专题的 93 条记录之间切换，按关键词、主题、作者、年份或 PMID 检索。
+          
+          [在线阅读](https://ma-jt.github.io/mir122-literature-evidence/)　·　[图文介绍](https://github.com/Ma-Jt/mir122-literature-evidence#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `d896df5adc9deb64a8ff266d1f2234809cd67602721de9845c140005cf036867`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'miR122-Evidence.html' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'miR-122 · 文献证据检索 · v1.0.0' --notes-file notes.md
